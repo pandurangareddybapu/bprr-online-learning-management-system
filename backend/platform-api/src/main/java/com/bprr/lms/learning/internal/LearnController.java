@@ -22,7 +22,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
-import java.net.URI;
 import java.time.Instant;
 import java.util.*;
 
@@ -116,8 +115,9 @@ class LearnController {
     }
 
     @GetMapping("/api/v1/learn/lessons/{lessonId}/resources/{assetId}")
-    ResponseEntity<Void> download(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID lessonId, @PathVariable UUID assetId) {
-        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(learning.resourceDownload(user, lessonId, assetId))).build();
+    Map<String, String> download(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID lessonId, @PathVariable UUID assetId) {
+        // Short-lived (10 min) signed URL; returned as JSON so browser and mobile clients can open it directly.
+        return Map.of("url", learning.resourceDownload(user, lessonId, assetId));
     }
 
     /** Public free-preview playback for course landing pages. */

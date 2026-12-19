@@ -97,6 +97,11 @@ management:
       probes:
         enabled: true
       show-details: never
+  health:
+    rabbit:
+      enabled: ${RABBIT_HEALTH_ENABLED:true}
+    mail:
+      enabled: ${EMAIL_ENABLED:true}
   tracing:
     sampling:
       probability: ${TRACING_SAMPLING:0.1}
