@@ -1,0 +1,198 @@
+spring:
+  application:
+    name: lms-platform-api
+  threads:
+    virtual:
+      enabled: true            # Java 25 virtual threads for request handling and @Async listeners
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/lms}
+    username: ${DB_USERNAME:lms}
+    password: ${DB_PASSWORD:lms}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      minimum-idle: 2
+      connection-timeout: 5000
+      max-lifetime: 1800000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate       # schema is owned by Flyway migrations
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+  cache:
+    type: ${CACHE_TYPE:simple}
+    redis:
+      time-to-live: 10m
+      key-prefix: "lms:cache:"
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        acknowledge-mode: auto
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1s
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/lms}
+          jwk-set-uri: ${OIDC_JWK_SET_URI:${spring.security.oauth2.resourceserver.jwt.issuer-uri}/protocol/openid-connect/certs}
+          audiences: ${OIDC_AUDIENCE:lms-api}
+  modulith:
+    events:
+      republish-outstanding-events-on-restart: true
+      completion-mode: update
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false   # Jackson 3 default is true; optional booleans/ints may be omitted by clients
+      fail-on-unknown-properties: false
+  servlet:
+    multipart:
+      max-file-size: 10MB      # large media never passes through the API; it is uploaded directly to object storage
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  shutdown: graceful
+  compression:
+    enabled: true
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}   # never expose publicly
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,modulith
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  health:
+    rabbit:
+      enabled: ${RABBIT_HEALTH_ENABLED:true}
+    mail:
+      enabled: ${EMAIL_ENABLED:true}
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING:0.1}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:}    # set to 'ecs' or 'logstash' in containers for Loki/ELK ingestion
+  level:
+    root: INFO
+    com.bprr.lms: INFO
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+lms:
+  public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
+  web-base-url: ${WEB_BASE_URL:http://localhost:3000}
+  security:
+    cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:8081,http://localhost:19006}
+    admin-mfa-required: ${ADMIN_MFA_REQUIRED:false}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    backend: ${RATE_LIMIT_BACKEND:memory}
+    window: 1m
+    anonymous-limit: 300
+    authenticated-limit: 1200
+    sensitive-limit: 30
+  storage:
+    type: ${STORAGE_TYPE:s3}          # s3 | memory (tests)
+    endpoint: ${S3_ENDPOINT:http://localhost:8333}
+    public-endpoint: ${S3_PUBLIC_ENDPOINT:${lms.storage.endpoint}}   # host browsers use for presigned uploads
+    region: ${S3_REGION:us-east-1}
+    bucket: ${S3_BUCKET:lms-media}
+    access-key: ${S3_ACCESS_KEY:lms}
+    secret-key: ${S3_SECRET_KEY:lms-secret}
+    path-style: true
+  media:
+    messaging: ${MEDIA_MESSAGING:rabbitmq}       # rabbitmq | none (tests)
+    max-video-bytes: 10737418240                # 10 GiB
+    max-file-bytes: 524288000                   # 500 MiB
+    instructor-quota-bytes: 214748364800        # 200 GiB per instructor
+    part-size-bytes: 16777216                   # 16 MiB multipart chunks
+    upload-session-ttl: 24h
+    presign-ttl: 30m
+    playback-token-ttl: 2h
+    playback-signing-key: ${PLAYBACK_SIGNING_KEY:dev-only-playback-signing-key-change-me-0123456789}
+    job-max-attempts: 3
+  search:
+    engine: ${SEARCH_ENGINE:postgres}          # postgres | opensearch
+    opensearch-url: ${OPENSEARCH_URL:http://localhost:9200}
+    index: courses
+  payments:
+    provider: ${PAYMENT_PROVIDER:sandbox}       # sandbox | razorpay
+    currency: INR
+    razorpay:
+      key-id: ${RAZORPAY_KEY_ID:}
+      key-secret: ${RAZORPAY_KEY_SECRET:}
+      webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+      base-url: https://api.razorpay.com
+    sandbox:
+      webhook-secret: ${SANDBOX_WEBHOOK_SECRET:sandbox-webhook-secret}
+    pending-order-timeout: 30m
+  commerce:
+    gst-rate-percent: 18
+    prices-include-tax: true
+    refund-window-days: 30
+    refund-max-progress-percent: 30
+  revenue:
+    hold-days: 30                     # earnings become payable after the refund window
+    min-payout-minor: 100000          # INR 1,000
+    subscription-platform-percent: 50
+  subscription:
+    grace-days: 7
+    reminder-days-before: 3
+  notifications:
+    email-enabled: ${EMAIL_ENABLED:true}
+    from: ${MAIL_FROM:LMS <no-reply@lms.local>}
+    push-enabled: ${PUSH_ENABLED:false}

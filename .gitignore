@@ -1,0 +1,16 @@
+target/
+node_modules/
+.next/
+.expo/
+dist/
+*.log
+.env
+.env.local
+.idea/
+.vscode/
+.DS_Store
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+.terraform/

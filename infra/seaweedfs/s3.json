@@ -1,0 +1,5 @@
+{
+  "identities": [
+    { "name": "lms", "credentials": [ { "accessKey": "lms", "secretKey": "lms-secret" } ], "actions": ["Admin", "Read", "Write", "List", "Tagging"] }
+  ]
+}

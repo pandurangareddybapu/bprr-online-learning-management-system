@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Vidyalaya",
+    "slug": "vidyalaya",
+    "scheme": "lms",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "ios": { "bundleIdentifier": "com.bprr.lms", "supportsTablet": true },
+    "android": { "package": "com.bprr.lms", "permissions": [] },
+    "web": { "bundler": "metro" },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-web-browser",
+      ["expo-video", { "supportsBackgroundPlayback": false, "supportsPictureInPicture": true }],
+      "expo-notifications"
+    ],
+    "experiments": { "typedRoutes": false },
+    "extra": {
+      "apiUrl": "http://10.0.2.2:8080",
+      "webUrl": "http://10.0.2.2:3000",
+      "oidcIssuer": "http://10.0.2.2:8180/realms/lms",
+      "oidcClientId": "lms-mobile"
+    }
+  }
+}

@@ -1,0 +1,59 @@
+# Stateful dependencies (PostgreSQL, Valkey/Redis, RabbitMQ, OpenSearch, SeaweedFS/S3, Keycloak) are expected to be
+# provided by managed services or their own operators/charts. This chart deploys the stateless application tier.
+image:
+  registry: ghcr.io/your-org
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+existingSecret: lms-secrets   # keys: DB_PASSWORD, RABBITMQ_PASSWORD, S3_ACCESS_KEY, S3_SECRET_KEY, PLAYBACK_SIGNING_KEY, RAZORPAY_*, SMTP_PASSWORD
+
+config:
+  DB_URL: jdbc:postgresql://postgres-rw:5432/lms
+  DB_USERNAME: lms
+  REDIS_HOST: valkey
+  CACHE_TYPE: redis
+  RATE_LIMIT_BACKEND: redis
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USERNAME: lms
+  OIDC_ISSUER_URI: https://id.example.com/realms/lms
+  PUBLIC_BASE_URL: https://learn.example.com
+  WEB_BASE_URL: https://learn.example.com
+  CORS_ALLOWED_ORIGINS: https://learn.example.com
+  S3_ENDPOINT: http://seaweedfs-s3:8333
+  S3_PUBLIC_ENDPOINT: https://media-upload.example.com
+  S3_BUCKET: lms-media
+  SEARCH_ENGINE: opensearch
+  OPENSEARCH_URL: https://opensearch:9200
+  PAYMENT_PROVIDER: razorpay
+  ADMIN_MFA_REQUIRED: "true"
+  SMTP_HOST: smtp.example.com
+  SMTP_PORT: "587"
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
+  SPRING_PROFILES_ACTIVE: prod
+
+api:
+  replicas: 3
+  resources: { requests: { cpu: 500m, memory: 1Gi }, limits: { memory: 1536Mi } }
+  autoscaling: { enabled: true, minReplicas: 3, maxReplicas: 12, targetCPU: 65 }
+
+worker:
+  replicas: 2
+  concurrency: "1"
+  resources: { requests: { cpu: "2", memory: 2Gi }, limits: { memory: 4Gi } }
+  # Prefer KEDA scaling on RabbitMQ queue length (lms.media.jobs); CPU HPA is the fallback.
+  autoscaling: { enabled: true, minReplicas: 1, maxReplicas: 20, targetCPU: 70 }
+  scratchSize: 50Gi
+
+web:
+  replicas: 2
+  resources: { requests: { cpu: 200m, memory: 256Mi }, limits: { memory: 512Mi } }
+  autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 10, targetCPU: 70 }
+
+ingress:
+  enabled: true
+  className: nginx
+  host: learn.example.com
+  tlsSecret: learn-example-com-tls
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "12m"
+    nginx.ingress.kubernetes.io/limit-rps: "30"

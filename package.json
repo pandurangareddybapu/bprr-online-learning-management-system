@@ -1,0 +1,11 @@
+{
+  "name": "lms-monorepo",
+  "private": true,
+  "workspaces": ["packages/*", "web"],
+  "scripts": {
+    "build:web": "npm run build -w web",
+    "test:web": "npm run test -w web",
+    "typecheck": "npm run typecheck -w @lms/api-client && npm run typecheck -w web"
+  },
+  "engines": { "node": ">=22" }
+}

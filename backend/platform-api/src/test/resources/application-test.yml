@@ -1,0 +1,32 @@
+spring:
+  cache:
+    type: simple
+  mail:
+    host: localhost
+    port: 3025
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+  flyway:
+    clean-disabled: false
+management:
+  server:
+    port: 0
+  tracing:
+    sampling:
+      probability: 0.0
+lms:
+  storage:
+    type: memory
+  media:
+    messaging: none
+  notifications:
+    email-enabled: false
+  rate-limit:
+    enabled: false
+  payments:
+    provider: sandbox
+logging:
+  level:
+    org.springframework.amqp: OFF
