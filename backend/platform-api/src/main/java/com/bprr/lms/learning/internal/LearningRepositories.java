@@ -34,6 +34,10 @@ interface LessonProgressRepository extends JpaRepository<LessonProgress, UUID> {
 }
 
 interface WatchEventRepository extends JpaRepository<WatchEvent, UUID> {
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = "delete from watch_events where id in (select id from watch_events where occurred_at < :before limit 10000)", nativeQuery = true)
+    int purgeBatch(@Param("before") Instant before);
+
     @Query(value = """
             select w.instructor_id as instructor, sum(w.watched_seconds) as seconds
             from watch_events w join enrollments e on e.user_id = w.user_id and e.course_id = w.course_id

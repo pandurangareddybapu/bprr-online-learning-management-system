@@ -39,7 +39,7 @@ jobs:
         with:
           name: backend-reports-${{ matrix.distribution }}
           path: |
-            backend/target/sbom.json
+            backend/target/classes/META-INF/sbom/application.cdx.json
             backend/**/target/surefire-reports/
             backend/platform-api/target/spring-modulith-docs/
             jdk-version.txt

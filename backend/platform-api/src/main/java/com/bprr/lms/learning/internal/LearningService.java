@@ -269,6 +269,15 @@ class LearningService implements LearningApi {
         return stored;
     }
 
+    /** Daily: enforce the 24-month retention of raw viewing telemetry (batched to keep transactions short). */
+    @Scheduled(cron = "0 45 3 * * *", zone = "UTC")
+    void purgeOldWatchEvents() {
+        Instant before = Instant.now().minus(Duration.ofDays(730));
+        while (watchEvents.purgeBatch(before) == 10_000) {
+            // continue until the backlog is cleared
+        }
+    }
+
     /** Daily: nudge learners who started a course but have not returned for ~7 days. */
     @Scheduled(cron = "0 30 4 * * *")
     void reminders() {

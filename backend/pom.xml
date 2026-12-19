@@ -95,10 +95,6 @@
             <goals><goal>makeAggregateBom</goal></goals>
           </execution>
         </executions>
-        <configuration>
-          <outputFormat>json</outputFormat>
-          <outputName>sbom</outputName>
-        </configuration>
       </plugin>
     </plugins>
   </build>

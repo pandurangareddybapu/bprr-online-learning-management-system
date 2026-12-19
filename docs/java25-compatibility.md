@@ -42,7 +42,7 @@ below was exercised on JDK 25 by the test suite.
 | Mockito / Byte Buddy | 5.24.0 / 1.18.17 | Byte Buddy ≥ 1.17 is required for Java 25 class files |
 | Testcontainers | 2.0.5 | `testcontainers-postgresql`; tests can alternatively use `TEST_DB_URL` |
 | ArchUnit (via Modulith) | 1.5.1 | Detects Java 25 class files |
-| CycloneDX Maven plugin | 2.9.3 | Aggregate SBOM (`backend/target/sbom.json`) |
+| CycloneDX Maven plugin | 2.9.3 | Aggregate SBOM (`backend/target/classes/META-INF/sbom/application.cdx.json`) |
 
 ## Not adopted (and why)
 

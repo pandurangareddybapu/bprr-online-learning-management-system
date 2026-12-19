@@ -1,6 +1,6 @@
 # Open-source licence matrix
 
-Open source does not mean every edition, plugin or hosted service is free of restrictions. The SBOM (`backend/target/sbom.json`,
+Open source does not mean every edition, plugin or hosted service is free of restrictions. The SBOM (`backend/target/classes/META-INF/sbom/application.cdx.json`,
 container SBOMs from CI) is the authoritative inventory of direct and transitive dependencies; this table covers the major components.
 **Have qualified counsel confirm obligations before production use.**
 
