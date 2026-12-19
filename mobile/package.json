@@ -14,7 +14,7 @@
   "dependencies": {
     "@lms/api-client": "file:../packages/api-client",
     "@tanstack/react-query": "^5.108.9",
-    "expo": "58.1.4",
+    "expo": "59.0.1",
     "expo-auth-session": "~58.0.20",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
