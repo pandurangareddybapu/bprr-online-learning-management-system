@@ -1,0 +1,62 @@
+spring:
+  application:
+    name: lms-media-worker
+  main:
+    web-application-type: servlet   # only for actuator health/metrics
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        prefetch: 1
+        default-requeue-rejected: false
+        acknowledge-mode: auto
+server:
+  port: ${PORT:8090}
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING:0.1}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:}
+worker:
+  concurrency: ${WORKER_CONCURRENCY:1}
+  work-dir: ${WORKER_TMP:/tmp/lms-worker}
+  ffmpeg: ${FFMPEG_PATH:ffmpeg}
+  ffprobe: ${FFPROBE_PATH:ffprobe}
+  ffmpeg-timeout: ${FFMPEG_TIMEOUT:4h}
+  max-duration-seconds: 21600        # 6 hours
+  max-height: 1080
+  segment-seconds: 6
+  x264-preset: ${X264_PRESET:veryfast}
+  storage:
+    type: ${STORAGE_TYPE:s3}
+    endpoint: ${S3_ENDPOINT:http://localhost:8333}
+    region: ${S3_REGION:us-east-1}
+    bucket: ${S3_BUCKET:lms-media}
+    access-key: ${S3_ACCESS_KEY:lms}
+    secret-key: ${S3_SECRET_KEY:lms-secret}
+    local-root: ${STORAGE_LOCAL_ROOT:/tmp/lms-storage}
+  clamav:
+    enabled: ${CLAMAV_ENABLED:false}
+    host: ${CLAMAV_HOST:localhost}
+    port: ${CLAMAV_PORT:3310}
+    timeout: 120s
