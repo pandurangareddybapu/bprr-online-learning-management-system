@@ -1,0 +1,13 @@
+{{- range $name, $c := dict "api" .Values.api "worker" .Values.worker "web" .Values.web }}
+{{- if $c.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: {{ $.Release.Name }}-{{ $name }} }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: {{ $.Release.Name }}-{{ $name }} }
+  minReplicas: {{ $c.autoscaling.minReplicas }}
+  maxReplicas: {{ $c.autoscaling.maxReplicas }}
+  metrics: [ { type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: {{ $c.autoscaling.targetCPU }} } } } ]
+{{- end }}
+{{- end }}

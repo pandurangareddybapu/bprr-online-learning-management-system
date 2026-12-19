@@ -1,0 +1,157 @@
+# Full local stack: docker compose up -d --build   (observability extras: --profile observability, malware scanning: --profile security)
+# Web: http://localhost  · API docs: http://localhost/swagger-ui.html · Keycloak: http://localhost:8180 · Mail: http://localhost:8025
+# RabbitMQ: http://localhost:15672 · Grafana: http://localhost:3001 (observability profile)
+name: lms
+
+x-api-env: &api-env
+  DB_URL: jdbc:postgresql://postgres:5432/lms
+  DB_USERNAME: lms
+  DB_PASSWORD: ${POSTGRES_PASSWORD:-lms}
+  REDIS_HOST: valkey
+  CACHE_TYPE: redis
+  RATE_LIMIT_BACKEND: redis
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USERNAME: lms
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-lms}
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  OIDC_ISSUER_URI: http://localhost:8180/realms/lms
+  OIDC_JWK_SET_URI: http://keycloak:8080/realms/lms/protocol/openid-connect/certs
+  PUBLIC_BASE_URL: http://localhost
+  WEB_BASE_URL: http://localhost
+  CORS_ALLOWED_ORIGINS: http://localhost,http://localhost:3000
+  STORAGE_TYPE: s3
+  S3_ENDPOINT: http://seaweedfs:8333
+  S3_PUBLIC_ENDPOINT: http://localhost:8334
+  S3_ACCESS_KEY: lms
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-lms-secret}
+  SEARCH_ENGINE: opensearch
+  OPENSEARCH_URL: http://opensearch:9200
+  PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-sandbox}
+  RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+  RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+  RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+  PLAYBACK_SIGNING_KEY: ${PLAYBACK_SIGNING_KEY:-local-dev-playback-signing-key-change-me-0123456789}
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
+  LOG_FORMAT: ecs
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_DB: lms, POSTGRES_USER: lms, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-lms}" }
+    volumes: [ "pgdata:/var/lib/postgresql/data", "./infra/postgres/init:/docker-entrypoint-initdb.d:ro" ]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U lms"], interval: 5s, retries: 20 }
+
+  # Valkey: BSD-licensed Redis-compatible server (see docs/license-matrix.md for the Redis licensing note).
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--save", "", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck: { test: ["CMD", "valkey-cli", "ping"], interval: 5s, retries: 20 }
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment: { RABBITMQ_DEFAULT_USER: lms, RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD:-lms}" }
+    ports: [ "15672:15672" ]
+    healthcheck: { test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"], interval: 10s, retries: 20 }
+
+  opensearch:
+    image: opensearchproject/opensearch:2
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"     # local only; enable TLS + auth in every shared environment
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    healthcheck: { test: ["CMD-SHELL", "curl -sf localhost:9200/_cluster/health || exit 1"], interval: 10s, retries: 30 }
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD:-admin}"
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes: [ "./infra/keycloak:/opt/keycloak/data/import:ro" ]
+    ports: [ "8180:8080" ]
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-dir=/data", "-s3", "-s3.config=/etc/seaweedfs/s3.json", "-volume.max=0"]
+    volumes: [ "media:/data", "./infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro" ]
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: [ "8025:8025" ]
+
+  api:
+    build: { context: ./backend, target: api }
+    environment: *api-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      opensearch: { condition: service_healthy }
+      keycloak: { condition: service_started }
+      seaweedfs: { condition: service_started }
+    ports: [ "8080:8080" ]
+
+  worker:
+    build: { context: ./backend, target: worker }
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: lms
+      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD:-lms}"
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_ACCESS_KEY: lms
+      S3_SECRET_KEY: "${S3_SECRET_KEY:-lms-secret}"
+      WORKER_CONCURRENCY: "1"
+      CLAMAV_ENABLED: "${CLAMAV_ENABLED:-false}"
+      CLAMAV_HOST: clamav
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+      api: { condition: service_started }
+    deploy: { replicas: 1, resources: { limits: { cpus: "2", memory: 2g } } }
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost
+        NEXT_PUBLIC_OIDC_ISSUER: http://localhost:8180/realms/lms
+        NEXT_PUBLIC_STORAGE_ORIGIN: http://localhost:8334
+    environment: { INTERNAL_API_URL: http://api:8080 }
+    depends_on: [ api ]
+
+  edge:
+    image: nginx:1.27-alpine
+    volumes: [ "./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" ]
+    ports: [ "80:80", "8334:8334" ]
+    depends_on: [ web, api, seaweedfs ]
+
+  clamav:
+    profiles: [ security ]
+    image: clamav/clamav:stable
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    command: ["--config=/etc/otel/collector.yaml"]
+    volumes: [ "./infra/otel/collector.yaml:/etc/otel/collector.yaml:ro" ]
+
+  prometheus:
+    profiles: [ observability ]
+    image: prom/prometheus:latest
+    volumes: [ "./infra/prometheus:/etc/prometheus:ro" ]
+    ports: [ "9090:9090" ]
+
+  grafana:
+    profiles: [ observability ]
+    image: grafana/grafana-oss:latest
+    environment: { GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-admin}" }
+    volumes: [ "./infra/grafana/provisioning:/etc/grafana/provisioning:ro", "./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro" ]
+    ports: [ "3001:3000" ]
+
+volumes:
+  pgdata: {}
+  media: {}

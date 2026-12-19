@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-api
+  labels: {{- include "lms.labels" . | nindent 4 }}
+    app.kubernetes.io/name: api
+spec:
+  replicas: {{ .Values.api.replicas }}
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app.kubernetes.io/name: api, app.kubernetes.io/instance: {{ .Release.Name }} } }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: api, app.kubernetes.io/instance: {{ .Release.Name }} }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8081", prometheus.io/path: /actuator/prometheus }
+    spec:
+      {{- include "lms.podSecurity" . | nindent 6 }}
+      terminationGracePeriodSeconds: 45
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app.kubernetes.io/name: api } } }
+      containers:
+        - name: api
+          image: "{{ .Values.image.registry }}/lms-api:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- include "lms.containerSecurity" . | nindent 10 }}
+          ports: [ { name: http, containerPort: 8080 }, { name: management, containerPort: 8081 } ]
+          envFrom: [ { configMapRef: { name: {{ .Release.Name }}-config } }, { secretRef: { name: {{ .Values.existingSecret }} } } ]
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          startupProbe: { httpGet: { path: /actuator/health/liveness, port: management }, periodSeconds: 5, failureThreshold: 36 }
+          livenessProbe: { httpGet: { path: /actuator/health/liveness, port: management }, periodSeconds: 10 }
+          readinessProbe: { httpGet: { path: /actuator/health/readiness, port: management }, periodSeconds: 5 }
+          lifecycle: { preStop: { sleep: { seconds: 10 } } }
+          volumeMounts: [ { name: tmp, mountPath: /tmp } ]
+      volumes: [ { name: tmp, emptyDir: { sizeLimit: 1Gi } } ]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: {{ .Release.Name }}-api, labels: {{- include "lms.labels" . | nindent 4 }} }
+spec:
+  selector: { app.kubernetes.io/name: api, app.kubernetes.io/instance: {{ .Release.Name }} }
+  ports: [ { name: http, port: 8080, targetPort: http } ]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: {{ .Release.Name }}-api }
+spec: { minAvailable: 2, selector: { matchLabels: { app.kubernetes.io/name: api, app.kubernetes.io/instance: {{ .Release.Name }} } } }
