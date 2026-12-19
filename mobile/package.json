@@ -38,6 +38,6 @@
     "@types/react": "^19.3.4",
     "jest": "^30.5.2",
     "jest-expo": "^58.0.17",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   }
 }
