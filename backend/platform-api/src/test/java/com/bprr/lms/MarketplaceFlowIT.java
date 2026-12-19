@@ -180,6 +180,7 @@ class MarketplaceFlowIT {
         // --- Review updates course rating
         call(put("/api/v1/courses/{id}/reviews/mine", courseId), learner, Map.of("rating", 5, "comment", "Excellent"), 200);
         assertThat(call(get("/api/v1/courses/{id}/reviews", courseId), null, null, 200).get("totalItems").asLong()).isEqualTo(1);
+        call(get("/api/v1/courses/{id}/reviews/mine", courseId), null, null, 401);
 
         // --- Instructor earnings: (499.00 - 76.12 GST) * 70% = 296.02, held for the refund window
         await().atMost(Duration.ofSeconds(15)).untilAsserted(() ->

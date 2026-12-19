@@ -105,6 +105,8 @@ class EngagementController {
     @GetMapping("/api/v1/courses/{courseId}/reviews/mine")
     @Transactional(readOnly = true)
     ReviewView mine(@PathVariable UUID courseId, @AuthenticationPrincipal AuthenticatedUser user) {
+        // Under the public GET /api/v1/courses/** rule, so the caller may be anonymous.
+        if (user == null) throw new ApiException(org.springframework.http.HttpStatus.UNAUTHORIZED, "unauthenticated", "Sign in to view your review");
         Review r = reviews.findByCourseIdAndUserId(courseId, user.id()).orElseThrow(() -> ApiException.notFound("Review", courseId));
         return view(r, identity.getUsers(java.util.List.of(user.id())));
     }
