@@ -22,7 +22,7 @@ CREATE TABLE courses
     language               VARCHAR(16)  NOT NULL DEFAULT 'en',
     level                  VARCHAR(20)  NOT NULL DEFAULT 'ALL_LEVELS',
     price_minor            BIGINT       NOT NULL DEFAULT 0 CHECK (price_minor >= 0),
-    currency               CHAR(3)      NOT NULL DEFAULT 'INR',
+    currency               VARCHAR(3)      NOT NULL DEFAULT 'INR',
     status                 VARCHAR(20)  NOT NULL,
     subscription_eligible  BOOLEAN      NOT NULL DEFAULT FALSE,
     thumbnail_asset_id     UUID,

@@ -193,7 +193,7 @@ class MediaService implements MediaApi, MediaResultHandler {
         MediaAsset a = assets.findById(job.getAssetId()).orElseThrow();
         publisher.publish(new MediaJobRequest(MediaJobRequest.CURRENT_SCHEMA, job.getId(), job.getAttempts(), a.getId(), job.getJobType(),
                 a.getSourceKey(), a.getContentType(), a.hlsPrefix()));
-        job.dispatched();
+        jobs.markDispatched(job.getId(), job.getAttempts(), Instant.now());
     }
 
     // ---------------------------------------------------------------- worker results

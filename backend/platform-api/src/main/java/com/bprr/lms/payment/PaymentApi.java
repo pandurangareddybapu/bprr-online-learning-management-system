@@ -9,6 +9,9 @@ public interface PaymentApi {
 
     Optional<PaymentInfo> find(UUID paymentId);
 
+    /** Rebuilds the client checkout data for a still-pending payment (idempotent checkout retries). */
+    CheckoutSession checkoutSession(UUID paymentId);
+
     /**
      * Requests a refund at the provider. Completion is signalled by {@link RefundSettled} (synchronously for providers
      * that settle immediately, otherwise via webhook).

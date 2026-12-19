@@ -82,6 +82,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.badRequest().body(pd);
     }
 
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(org.springframework.http.converter.HttpMessageNotReadableException ex,
+            org.springframework.http.HttpHeaders headers, org.springframework.http.HttpStatusCode status,
+            org.springframework.web.context.request.WebRequest request) {
+        return ResponseEntity.badRequest().body(problem(HttpStatus.BAD_REQUEST, "malformed_request", "Request body is missing or malformed", null));
+    }
+
     private ResponseEntity<ProblemDetail> build(HttpStatus status, String code, String detail, Map<String, String> errors) {
         return ResponseEntity.status(status).body(problem(status, code, detail, errors));
     }

@@ -64,6 +64,13 @@ class PaymentService implements PaymentApi {
         return payments.findById(paymentId).map(PaymentService::info);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public CheckoutSession checkoutSession(UUID paymentId) {
+        Payment p = payments.findById(paymentId).orElseThrow(() -> ApiException.notFound("Payment", paymentId));
+        return new CheckoutSession(p.getId(), p.getProvider(), p.getProviderOrderId(), gateway.publicKey(), p.getAmountMinor(), p.getCurrency());
+    }
+
     /** Client-side callback after hosted checkout. Signature proves the provider authorised this payment for this order. */
     PaymentInfo confirm(UUID paymentId, UUID userId, String providerPaymentId, String signature) {
         Payment p = payments.findById(paymentId).filter(x -> x.getUserId().equals(userId))

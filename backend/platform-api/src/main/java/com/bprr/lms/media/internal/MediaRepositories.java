@@ -28,6 +28,11 @@ interface ProcessingJobRepository extends JpaRepository<ProcessingJob, UUID> {
     List<ProcessingJob> findTop50ByStatusAndDispatchedAtBefore(ProcessingJob.Status status, Instant before);
 
     Optional<ProcessingJob> findFirstByAssetIdOrderByCreatedAtDesc(UUID assetId);
+
+    /** Conditional transition so a fast worker result committed meanwhile is never overwritten. */
+    @Modifying
+    @Query("update ProcessingJob j set j.status = com.bprr.lms.media.internal.ProcessingJob.Status.DISPATCHED, j.dispatchedAt = :now, j.version = j.version + 1 where j.id = :id and j.status = com.bprr.lms.media.internal.ProcessingJob.Status.QUEUED and j.attempts = :attempt")
+    int markDispatched(@Param("id") UUID id, @Param("attempt") int attempt, @Param("now") Instant now);
 }
 
 interface RenditionRepository extends JpaRepository<Rendition, UUID> {

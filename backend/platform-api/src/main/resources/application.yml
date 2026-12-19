@@ -67,6 +67,10 @@ spring:
     events:
       republish-outstanding-events-on-restart: true
       completion-mode: update
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false   # Jackson 3 default is true; optional booleans/ints may be omitted by clients
+      fail-on-unknown-properties: false
   servlet:
     multipart:
       max-file-size: 10MB      # large media never passes through the API; it is uploaded directly to object storage
