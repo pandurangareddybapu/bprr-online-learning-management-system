@@ -84,7 +84,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
       - run: helm lint infra/helm/lms && helm template lms infra/helm/lms > /dev/null
       - uses: opentofu/setup-opentofu@v1
       - run: tofu -chdir=infra/opentofu init -backend=false && tofu -chdir=infra/opentofu validate && tofu -chdir=infra/opentofu fmt -check
