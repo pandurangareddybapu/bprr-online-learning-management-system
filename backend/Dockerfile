@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Java 25 (JDK 25 LTS) is mandatory for build and runtime. Targets: "api" (platform-api) and "worker" (media-worker).
-FROM maven:3.9-eclipse-temurin-25 AS build
+FROM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /src
 COPY pom.xml .
 COPY media-contracts/pom.xml media-contracts/
