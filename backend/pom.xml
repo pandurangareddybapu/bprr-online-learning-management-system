@@ -30,7 +30,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <spring-modulith.version>2.2.0</spring-modulith.version>
     <springdoc.version>3.3.0</springdoc.version>
-    <awssdk.version>2.61.3</awssdk.version>
+    <awssdk.version>2.61.6</awssdk.version>
     <cyclonedx.version>2.9.3</cyclonedx.version>
   </properties>
 
